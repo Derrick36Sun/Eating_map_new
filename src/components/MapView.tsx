@@ -1,6 +1,6 @@
 "use client";
 
-import { APIProvider, Map, Marker, InfoWindow } from "@vis.gl/react-google-maps";
+import { APIProvider, Map, Marker, InfoWindow, useApiIsLoaded } from "@vis.gl/react-google-maps";
 import type { Restaurant } from "@/lib/types";
 
 interface MapViewProps {
@@ -9,6 +9,31 @@ interface MapViewProps {
   restaurants: Restaurant[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+}
+
+/**
+ * `google.maps.SymbolPath` only exists once the Maps JS script has actually
+ * loaded, so this must render after `useApiIsLoaded()` is true — referencing
+ * it eagerly throws "google is not defined" on first paint.
+ */
+function UserLocationMarker({ position }: { position: { lat: number; lng: number } }) {
+  const apiIsLoaded = useApiIsLoaded();
+  if (!apiIsLoaded) return null;
+
+  return (
+    <Marker
+      position={position}
+      icon={{
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 8,
+        fillColor: "#2563eb",
+        fillOpacity: 1,
+        strokeColor: "#ffffff",
+        strokeWeight: 2,
+      }}
+      title="你的位置"
+    />
+  );
 }
 
 export default function MapView({ apiKey, center, restaurants, selectedId, onSelect }: MapViewProps) {
@@ -25,18 +50,7 @@ export default function MapView({ apiKey, center, restaurants, selectedId, onSel
         className="h-full w-full"
         onClick={() => onSelect(null)}
       >
-        <Marker
-          position={center}
-          icon={{
-            path: google.maps.SymbolPath.CIRCLE,
-            scale: 8,
-            fillColor: "#2563eb",
-            fillOpacity: 1,
-            strokeColor: "#ffffff",
-            strokeWeight: 2,
-          }}
-          title="你的位置"
-        />
+        <UserLocationMarker position={center} />
 
         {restaurants.map((r, index) => (
           <Marker
